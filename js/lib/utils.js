@@ -111,6 +111,7 @@ export const APPROVAL_TYPE_LABELS = {
 
 export const APPROVAL_STATUS = {
   pending: { label: 'Menunggu', cls: 'b-orange' },
+  revision_requested: { label: 'Revisi Diminta', cls: 'b-yellow' },
   approved: { label: 'Disetujui', cls: 'b-green' },
   rejected: { label: 'Ditolak', cls: 'b-red' },
   expired: { label: 'Kedaluwarsa', cls: 'b-gray' },

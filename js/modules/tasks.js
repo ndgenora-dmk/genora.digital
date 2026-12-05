@@ -209,6 +209,7 @@ async function openTaskDetail(root, taskId) {
         ${['queued', 'in_progress'].includes(task.status) && can.taskDelete(role) ? `<button class="btn btn-danger" id="btn-cancel">${icon('stop')} Batalkan</button>` : ''}
         ${task.status === 'awaiting_review' && can.approvalDecide(role) && appr ? `
           <button class="btn btn-success" id="btn-approve">${icon('check')} Setujui</button>
+          <button class="btn btn-outline" id="btn-revise">${icon('edit')} Minta Revisi</button>
           <button class="btn btn-danger" id="btn-reject">${icon('x')} Tolak</button>` : ''}
         ${task.status === 'awaiting_review' ? `<a class="btn btn-outline" href="#/approvals">${icon('approval')} Buka Approval Center</a>` : ''}
         ${can.taskDelete(role) ? `<button class="btn btn-ghost" id="btn-del" style="color:var(--danger)">${icon('trash')} Hapus</button>` : ''}
@@ -361,6 +362,11 @@ async function openTaskDetail(root, taskId) {
   document.getElementById('btn-reject')?.addEventListener('click', async () => {
     const { decideApprovalFlow } = await import('./approvals.js');
     const ok = await decideApprovalFlow(appr.id, 'rejected', `Ditolak dari halaman task ${task.task_number}.`);
+    if (ok) rerender();
+  });
+  document.getElementById('btn-revise')?.addEventListener('click', async () => {
+    const { requestRevisionFlow } = await import('./approvals.js');
+    const ok = await requestRevisionFlow(appr.id);
     if (ok) rerender();
   });
   document.querySelectorAll('[data-rate]').forEach((b) => {

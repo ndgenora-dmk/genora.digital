@@ -1900,6 +1900,7 @@ const APPROVAL_TYPE_LABELS = {
 
 const APPROVAL_STATUS = {
   pending: { label: 'Menunggu', cls: 'b-orange' },
+  revision_requested: { label: 'Revisi Diminta', cls: 'b-yellow' },
   approved: { label: 'Disetujui', cls: 'b-green' },
   rejected: { label: 'Ditolak', cls: 'b-red' },
   expired: { label: 'Kedaluwarsa', cls: 'b-gray' },
@@ -2438,7 +2439,7 @@ Object.assign(exports, { render: render, renderProfile: renderProfile, aiForm: a
 __define('js/modules/approvals.js', function (module, exports, __require) {
 // GENORA DIGITAL — Modul: Approval Center
 // AI tidak boleh mengeksekusi tindakan berisiko tanpa keputusan Owner/Admin di sini.
-const { dbList, dbUpdate, getSb } = __require('js/core/api.js');
+const { dbList, dbUpdate, rpc, getSb } = __require('js/core/api.js');
 const { store, emit } = __require('js/core/store.js');
 const { can } = __require('js/core/rbac.js');
 const { pageHeader, modal, toast, stateBox, loadingBlock, dataTable } = __require('js/lib/ui.js');
@@ -2526,8 +2527,9 @@ async function renderPending(body, canDecide) {
           </div>` : ''}
         ${a.task_id ? `<a class="btn btn-xs btn-outline" href="#/tasks/${a.task_id}" style="align-self:flex-start">${icon('tasks')} Lihat task terkait</a>` : ''}
         ${canDecide ? `
-        <div style="display:flex;gap:8px;margin-top:4px">
+        <div style="display:flex;gap:8px;margin-top:4px;flex-wrap:wrap">
           <button class="btn btn-success btn-sm" data-decide="${a.id}" data-action="approved">${icon('check')} Setujui</button>
+          <button class="btn btn-outline btn-sm" data-revise="${a.id}" title="Kembalikan pekerjaan ke pegawai AI dengan catatan perbaikan Anda">${icon('edit')} Minta Revisi</button>
           <button class="btn btn-danger btn-sm" data-decide="${a.id}" data-action="rejected">${icon('x')} Tolak</button>
         </div>` : `<div class="muted small">Menunggu keputusan Owner/Administrator.</div>`}
       </div>`;
@@ -2542,6 +2544,20 @@ async function renderPending(body, canDecide) {
         const pendingBody = document.getElementById('appr-body');
         if (pendingBody) renderPending(pendingBody, canDecide);
         Promise.resolve(__require('js/core/router.js')).then((r) => r.refreshNavBadges());
+      }
+    });
+  });
+
+  body.querySelectorAll('[data-revise]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      btn.disabled = true;
+      const ok = await requestRevisionFlow(btn.dataset.revise);
+      if (ok) {
+        const pendingBody = document.getElementById('appr-body');
+        if (pendingBody) renderPending(pendingBody, canDecide);
+        Promise.resolve(__require('js/core/router.js')).then((r) => r.refreshNavBadges());
+      } else {
+        btn.disabled = false;
       }
     });
   });
@@ -2579,6 +2595,61 @@ async function renderHistory(body) {
       return dbList('approvals', q);
     },
   });
+}
+
+// ---------------------------------------------------------------------------
+// Alur MINTA REVISI: pekerjaan dikembalikan ke pegawai AI dengan catatan CEO
+// tanpa membatalkan pesanan. Gerbang approval dibuka ulang otomatis setelah
+// pekerjaan revisi selesai (lihat supabase/migrations/008_approval_revision.sql)
+// return: null = dibatalkan; true = sukses; false = gagal
+// ---------------------------------------------------------------------------
+async function requestRevisionFlow(approvalId) {
+  const role = store.profile?.role;
+  if (!can.approvalDecide(role)) {
+    toast('Akses ditolak', 'Hanya Owner/Administrator yang dapat meminta revisi.', 'error');
+    return false;
+  }
+
+  const note = await new Promise((resolve) => {
+    const m = modal({
+      title: 'Minta Revisi ke Pegawai AI',
+      size: 'slim',
+      body: `
+        <div class="form-alert info">
+          Pekerjaan <strong>dikembalikan ke pegawai AI</strong> bersama catatan Anda — pesanan <strong>tidak dibatalkan</strong>.
+          Setelah revisi selesai dan lolos audit mutu, usulan persetujuan <strong>baru muncul kembali otomatis</strong> di sini.
+        </div>
+        <div class="field"><label>Catatan Revisi (wajib)</label>
+          <textarea id="f-revise-note" style="min-height:110px" placeholder="Contoh: Ganti warna cover menjadi biru navy, perbesar judul, dan tambahkan ringkasan di bab pembuka."></textarea>
+        </div>`,
+      footer: `
+        <button class="btn btn-ghost" data-cancel>Batal</button>
+        <button class="btn btn-outline" data-ok>${icon('edit')} Kirim Perintah Revisi</button>`,
+    });
+    m.overlay.querySelector('[data-cancel]').addEventListener('click', () => { resolve(null); m.close(); });
+    m.overlay.querySelector('[data-ok]').addEventListener('click', () => {
+      resolve(m.overlay.querySelector('#f-revise-note').value.trim());
+      m.close();
+    });
+  });
+  if (note === null) return null;
+  if (!note || note.length < 5) {
+    toast('Catatan wajib diisi', 'Tulis instruksi perbaikan (minimal 5 karakter) agar pegawai AI paham revisinya.', 'warning');
+    return false;
+  }
+
+  try {
+    const res = await rpc('rpc_request_revision', { p_approval_id: approvalId, p_note: note });
+    const mode = res?.mode === 'pipeline' ? 'pesanan kembali ke tahap pemeriksaan mutu' : 'task kembali ke antrian eksekusi';
+    toast('Perintah revisi terkirim',
+      `${res?.approval_number ?? 'Usulan'} — ${res?.ai_code ? `dikerjakan ulang oleh ${res.ai_code}${res.ai_name ? ` ${res.ai_name}` : ''}` : 'pegawai AI terkait'}; ${mode}.`,
+      'success');
+    emit('approvals:changed');
+    return true;
+  } catch (err) {
+    toast('Gagal mengirim revisi', String(err.message ?? err), 'error');
+    return false;
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -2660,7 +2731,7 @@ async function decideApprovalFlow(approvalId, action, presetNote = null) {
 }
 
 /*__exports__ js/modules/approvals.js*/
-Object.assign(exports, { render: render, decideApprovalFlow: decideApprovalFlow });
+Object.assign(exports, { render: render, requestRevisionFlow: requestRevisionFlow, decideApprovalFlow: decideApprovalFlow });
 });
 __define('js/modules/collaboration.js', function (module, exports, __require) {
 // GENORA DIGITAL — Modul: AI Collaboration (kerja tim multi-agent)
@@ -2897,7 +2968,7 @@ const { pageHeader, stateBox, loadingBlock, toast, progressBar } = __require('js
 const { escapeHtml, fmtNumber, fmtTokens, fmtUsd, fmtDateTime, TASK_STATUS, TASK_PRIORITY, truncate, badge } = __require('js/lib/utils.js');
 const { icon } = __require('js/lib/icons.js');
 const { lineChart, doughnutChart, barChart, PALETTE } = __require('js/lib/charts.js');
-const { decideApprovalFlow } = __require('js/modules/approvals.js');
+const { decideApprovalFlow, requestRevisionFlow } = __require('js/modules/approvals.js');
 const { runAutopilotOnce, automationEnabled, setAutomationEnabled, canTriggerAutomation, automationRunning, lastAutomationError } = __require('js/core/automation.js');
 const { mdToHtml } = __require('js/lib/markdown.js');
 
@@ -3031,6 +3102,7 @@ async function render(root) {
                   </div>
                   <div class="row-actions" style="flex:none">
                     <button class="btn-xs btn btn-success" data-approve="${a.id}" title="Setujui">${icon('check')}</button>
+                    <button class="btn-xs btn btn-outline" data-revise="${a.id}" title="Minta Revisi">${icon('edit')}</button>
                     <button class="btn-xs btn btn-danger" data-reject="${a.id}" title="Tolak">${icon('x')}</button>
                   </div>
                 </div>
@@ -3111,6 +3183,14 @@ async function render(root) {
       b.disabled = true;
       const ok = await decideApprovalFlow(b.dataset.approve, 'rejected', 'Ditolak dari dashboard oleh CEO.');
       if (ok) render(root);
+    });
+  });
+  root.querySelectorAll('[data-revise]').forEach((b) => {
+    b.addEventListener('click', async () => {
+      b.disabled = true;
+      const ok = await requestRevisionFlow(b.dataset.revise);
+      if (ok) render(root);
+      else b.disabled = false;
     });
   });
 }
@@ -4964,6 +5044,7 @@ async function openTaskDetail(root, taskId) {
         ${['queued', 'in_progress'].includes(task.status) && can.taskDelete(role) ? `<button class="btn btn-danger" id="btn-cancel">${icon('stop')} Batalkan</button>` : ''}
         ${task.status === 'awaiting_review' && can.approvalDecide(role) && appr ? `
           <button class="btn btn-success" id="btn-approve">${icon('check')} Setujui</button>
+          <button class="btn btn-outline" id="btn-revise">${icon('edit')} Minta Revisi</button>
           <button class="btn btn-danger" id="btn-reject">${icon('x')} Tolak</button>` : ''}
         ${task.status === 'awaiting_review' ? `<a class="btn btn-outline" href="#/approvals">${icon('approval')} Buka Approval Center</a>` : ''}
         ${can.taskDelete(role) ? `<button class="btn btn-ghost" id="btn-del" style="color:var(--danger)">${icon('trash')} Hapus</button>` : ''}
@@ -5116,6 +5197,11 @@ async function openTaskDetail(root, taskId) {
   document.getElementById('btn-reject')?.addEventListener('click', async () => {
     const { decideApprovalFlow } = await Promise.resolve(__require('js/modules/approvals.js'));
     const ok = await decideApprovalFlow(appr.id, 'rejected', `Ditolak dari halaman task ${task.task_number}.`);
+    if (ok) rerender();
+  });
+  document.getElementById('btn-revise')?.addEventListener('click', async () => {
+    const { requestRevisionFlow } = await Promise.resolve(__require('js/modules/approvals.js'));
+    const ok = await requestRevisionFlow(appr.id);
     if (ok) rerender();
   });
   document.querySelectorAll('[data-rate]').forEach((b) => {

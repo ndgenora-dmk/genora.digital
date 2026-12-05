@@ -8,7 +8,7 @@ import { pageHeader, stateBox, loadingBlock, toast, progressBar } from '../lib/u
 import { escapeHtml, fmtNumber, fmtTokens, fmtUsd, fmtDateTime, TASK_STATUS, TASK_PRIORITY, truncate, badge } from '../lib/utils.js';
 import { icon } from '../lib/icons.js';
 import { lineChart, doughnutChart, barChart, PALETTE } from '../lib/charts.js';
-import { decideApprovalFlow } from './approvals.js';
+import { decideApprovalFlow, requestRevisionFlow } from './approvals.js';
 import {
   runAutopilotOnce, automationEnabled, setAutomationEnabled,
   canTriggerAutomation, automationRunning, lastAutomationError,
@@ -145,6 +145,7 @@ export async function render(root) {
                   </div>
                   <div class="row-actions" style="flex:none">
                     <button class="btn-xs btn btn-success" data-approve="${a.id}" title="Setujui">${icon('check')}</button>
+                    <button class="btn-xs btn btn-outline" data-revise="${a.id}" title="Minta Revisi">${icon('edit')}</button>
                     <button class="btn-xs btn btn-danger" data-reject="${a.id}" title="Tolak">${icon('x')}</button>
                   </div>
                 </div>
@@ -225,6 +226,14 @@ export async function render(root) {
       b.disabled = true;
       const ok = await decideApprovalFlow(b.dataset.approve, 'rejected', 'Ditolak dari dashboard oleh CEO.');
       if (ok) render(root);
+    });
+  });
+  root.querySelectorAll('[data-revise]').forEach((b) => {
+    b.addEventListener('click', async () => {
+      b.disabled = true;
+      const ok = await requestRevisionFlow(b.dataset.revise);
+      if (ok) render(root);
+      else b.disabled = false;
     });
   });
 }

@@ -114,7 +114,7 @@ Pemesanan → Riset Pasar → Blueprint → Produksi Konten → Desain Visual
 | 3. Produksi Konten | AI006 (e-book) / AI005 (konten/kursus) / AI007 (desain/template) | Menyesuaikan tipe produk |
 | 4. Desain Visual | AI007 Graphic Designer | Spesifikasi aset + cover |
 | 5. Pemeriksaan Mutu | AI009 Quality Controller | Skor mutu + temuan |
-| 6. Persetujuan CEO | — (Approval Center) | Setuju → lanjut; Tolak → pesanan dibatalkan rapi |
+| 6. Persetujuan CEO | — (Approval Center) | Setuju → lanjut; **Minta Revisi** → kembali ke pegawai AI; Tolak → pesanan dibatalkan rapi |
 | 7. Publikasi | AI013 Sales Manager | Listing marketplace; produk masuk katalog |
 | 8. Pemasaran | AI010 SEO + AI011 Marketer + AI012 Social Media | 3 pekerjaan paralel |
 | 9. Serah Terima | AI014 Customer Service | Pesanan selesai end-to-end |
@@ -136,6 +136,38 @@ Pemesanan → Riset Pasar → Blueprint → Produksi Konten → Desain Visual
    rapi (tahap dilewati, pekerjaan terbuka dibatalkan) + notifikasi.
 5. Self-healing: tahap yang gagal dipulihkan otomatis (maks 2x per tahap),
    pekerjaan gagal permanen dijadwalkan ulang.
+
+### 4.1 MINTA REVISI — pilihan ketiga di gerbang persetujuan (migration 008)
+
+Selain Setujui/Tolak, CEO dapat menekan **Minta Revisi** dan menuliskan
+catatan perbaikan. Pekerjaan kembali ke pegawai AI — **pesanan tidak
+dibatalkan** — dan gerbang persetujuan terbuka kembali otomatis setelah
+revisi selesai:
+
+```text
+[Persetujuan CEO] --Minta Revisi + catatan--> task revisi (rute otomatis
+menurut kata kunci catatan) --> audit mutu ulang --> [Persetujuan BARU]
+```
+
+- **Gerbang pipeline** (tahap 6): gerbang lama ditutup (`revision_requested`),
+  tahap Pemeriksaan Mutu (tahap 5) dibuka kembali, dan task revisi dibuat
+  di tahap tersebut — pipeline menunggu pekerjaan revisi selesai. Rute
+  pegawai dipilih otomatis dari isi catatan: desain/cover → AI007, SEO →
+  AI010, medsos → AI012, kampanye → AI011, harga/listing → AI013,
+  keuangan → AI015, konten/bab → AI006/AI005 (mengikuti tipe produk).
+- **Usulan task perintah CEO**: task dikembalikan ke antrian ke pegawai
+  yang sama dengan instruksi revisi ditambahkan pada deskripsi; approval
+  baru dibuat otomatis setelah eksekusi ulang.
+- Gerbang baru menyebutkan **revisi ke-N + catatan terakhir CEO** pada
+  deskripsi dan payload — sehingga CEO tinggal memverifikasi catatannya
+  sudah dipenuhi. Riwayat revisi juga tercatat di catatan pesanan dan
+  audit trail (`APPROVAL_REVISION_REQUESTED`).
+- Status approval baru: `revision_requested` ("Revisi Diminta") pada tab
+  Riwayat Keputusan.
+
+**Cara aktifkan:** jalankan `supabase/migrations/008_approval_revision.sql`
+di Supabase SQL Editor (idempoten, aman diulang). Tanpa migrasi ini tombol
+Minta Revisi akan menampilkan pesan error RPC.
 
 **Komponen baru migration 006:**
 - `sales_orders` — pesanan pelanggan (nomor `ORD-YYMMDD-XXXXXX` otomatis).
@@ -232,7 +264,7 @@ Secrets and variables → Actions** → tambahkan secret `SUPABASE_FUNCTION_URL`
 | --- | --- | --- |
 | Widget otomasi: "Migrasi 005 belum dijalankan" | RPC belum ada | Jalankan `005_company_autopilot.sql` |
 | Modul Order: "Migrasi 006 belum dijalankan" | RPC pipeline belum ada | Jalankan `006_business_pipeline.sql` |
-| Pesanan tidak maju dari tahap approval | Menunggu keputusan CEO | Putuskan di Approval Center (setuju/tolak) |
+| Pesanan tidak maju dari tahap approval | Menunggu keputusan CEO | Putuskan di Approval Center (setuju / minta revisi / tolak) |
 | Tahap bermasalah berulang | Lihat log task & activity `PIPELINE_RETRY` | Periksa penyebab kegagalan eksekusi (mis. secret AI/provider) |
 | Task rutin menempel di status `queued` lama | Secret AI belum diatur | Set `GEMINI_API_KEY`/`OPENAI_API_KEY` (lihat AI_PROVIDERS_SETUP.md), task akan diproses pada siklus berikutnya |
 | Briefing tidak muncul | Secret AI kosong / gagal panggil | Cek `automation_runs.details->briefing.error` |

@@ -21,15 +21,18 @@ Dashboard → **SQL Editor** → *New query* → paste isi file → **Run**:
 | 5 | `supabase/migrations/005_company_autopilot.sql` | **Company Autopilot**: tabel `task_routines` (15 kewajiban rutin pegawai AI), `company_reports` (briefing harian CEO), `automation_runs` (heartbeat), RPC `rpc_autopilot_tick` + `rpc_automation_status`, RLS + audit tabel baru |
 | 6 | `supabase/migrations/006_business_pipeline.sql` | **Business Pipeline**: tabel `sales_orders` (pemesanan), `order_stages` (9 tahap produksi), `products` (katalog), engine otomatis (trigger + `rpc_pipeline_tick` + `rpc_pipeline_status` + `rpc_order_cancel`), 1 pesanan demo, RLS + audit |
 | 7 | `supabase/migrations/007_server_cron.sql` | **Cron server-side 24/7**: aktifkan `pg_cron` + `pg_net` (graceful bila tidak tersedia), job `genora-autopilot` tiap 5 menit, service key aman di Vault (`fn_setup_autopilot_secret`), diagnosa `fn_server_cron_status()` |
+| 8 | `supabase/migrations/008_approval_revision.sql` | **Minta Revisi**: enum `approval_status` + `revision_requested`, RPC `rpc_request_revision` (task revisi berantai dari gerbang approval / task CEO), `rpc_pipeline_tick` revisi-aware (gerbang baru memuat riwayat revisi) |
 
-`002`, `003`, `005`, `006`, dan `007` **idempoten** (drop-if-exists / `on conflict do nothing`) — aman dijalankan ulang
+`002`, `003`, `005`, `006`, `007`, dan `008` **idempoten** (drop-if-exists / `on conflict do nothing`) — aman dijalankan ulang
 bila ada yang gagal di tengah. `001` hanya untuk instalasi baru (tipe & tabel tidak boleh dibuat ulang).
 
 > **Otomasi perusahaan:** setelah migration `005` + `006` + `007` dan Edge Function `autopilot` dideploy,
 > sistem berjalan otomatis (rutinitas 15 AI, eksekusi antrian, eskalasi persetujuan,
 > briefing harian CEO, serta pipeline bisnis pemesanan → produksi → QA → persetujuan →
 > publikasi → pemasaran → serah terima). Migration `007` menambahkan cron server-side
-> sehingga perusahaan tetap berdetak 24/7 tanpa browser. Panduan lengkap: [docs/AUTOMATION.md](AUTOMATION.md).
+> sehingga perusahaan tetap berdetak 24/7 tanpa browser. Migration `008` menambahkan pilihan
+> **Minta Revisi** di gerbang persetujuan (pekerjaan kembali ke pegawai AI dengan catatan CEO,
+> tanpa membatalkan pesanan). Panduan lengkap: [docs/AUTOMATION.md](AUTOMATION.md).
 
 > **Catatan perbaikan 42703:** fungsi audit trigger versi lama merujuk `new.job_title` secara
 > langsung dan gagal dengan error `record "new" has no field "job_title"` saat seed dijalankan.

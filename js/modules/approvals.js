@@ -1,6 +1,6 @@
 // GENORA DIGITAL — Modul: Approval Center
 // AI tidak boleh mengeksekusi tindakan berisiko tanpa keputusan Owner/Admin di sini.
-import { dbList, dbUpdate, getSb } from '../core/api.js';
+import { dbList, dbUpdate, rpc, getSb } from '../core/api.js';
 import { store, emit } from '../core/store.js';
 import { can } from '../core/rbac.js';
 import { pageHeader, modal, toast, stateBox, loadingBlock, dataTable } from '../lib/ui.js';
@@ -88,8 +88,9 @@ async function renderPending(body, canDecide) {
           </div>` : ''}
         ${a.task_id ? `<a class="btn btn-xs btn-outline" href="#/tasks/${a.task_id}" style="align-self:flex-start">${icon('tasks')} Lihat task terkait</a>` : ''}
         ${canDecide ? `
-        <div style="display:flex;gap:8px;margin-top:4px">
+        <div style="display:flex;gap:8px;margin-top:4px;flex-wrap:wrap">
           <button class="btn btn-success btn-sm" data-decide="${a.id}" data-action="approved">${icon('check')} Setujui</button>
+          <button class="btn btn-outline btn-sm" data-revise="${a.id}" title="Kembalikan pekerjaan ke pegawai AI dengan catatan perbaikan Anda">${icon('edit')} Minta Revisi</button>
           <button class="btn btn-danger btn-sm" data-decide="${a.id}" data-action="rejected">${icon('x')} Tolak</button>
         </div>` : `<div class="muted small">Menunggu keputusan Owner/Administrator.</div>`}
       </div>`;
@@ -104,6 +105,20 @@ async function renderPending(body, canDecide) {
         const pendingBody = document.getElementById('appr-body');
         if (pendingBody) renderPending(pendingBody, canDecide);
         import('../core/router.js').then((r) => r.refreshNavBadges());
+      }
+    });
+  });
+
+  body.querySelectorAll('[data-revise]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      btn.disabled = true;
+      const ok = await requestRevisionFlow(btn.dataset.revise);
+      if (ok) {
+        const pendingBody = document.getElementById('appr-body');
+        if (pendingBody) renderPending(pendingBody, canDecide);
+        import('../core/router.js').then((r) => r.refreshNavBadges());
+      } else {
+        btn.disabled = false;
       }
     });
   });
@@ -141,6 +156,61 @@ async function renderHistory(body) {
       return dbList('approvals', q);
     },
   });
+}
+
+// ---------------------------------------------------------------------------
+// Alur MINTA REVISI: pekerjaan dikembalikan ke pegawai AI dengan catatan CEO
+// tanpa membatalkan pesanan. Gerbang approval dibuka ulang otomatis setelah
+// pekerjaan revisi selesai (lihat supabase/migrations/008_approval_revision.sql)
+// return: null = dibatalkan; true = sukses; false = gagal
+// ---------------------------------------------------------------------------
+export async function requestRevisionFlow(approvalId) {
+  const role = store.profile?.role;
+  if (!can.approvalDecide(role)) {
+    toast('Akses ditolak', 'Hanya Owner/Administrator yang dapat meminta revisi.', 'error');
+    return false;
+  }
+
+  const note = await new Promise((resolve) => {
+    const m = modal({
+      title: 'Minta Revisi ke Pegawai AI',
+      size: 'slim',
+      body: `
+        <div class="form-alert info">
+          Pekerjaan <strong>dikembalikan ke pegawai AI</strong> bersama catatan Anda — pesanan <strong>tidak dibatalkan</strong>.
+          Setelah revisi selesai dan lolos audit mutu, usulan persetujuan <strong>baru muncul kembali otomatis</strong> di sini.
+        </div>
+        <div class="field"><label>Catatan Revisi (wajib)</label>
+          <textarea id="f-revise-note" style="min-height:110px" placeholder="Contoh: Ganti warna cover menjadi biru navy, perbesar judul, dan tambahkan ringkasan di bab pembuka."></textarea>
+        </div>`,
+      footer: `
+        <button class="btn btn-ghost" data-cancel>Batal</button>
+        <button class="btn btn-outline" data-ok>${icon('edit')} Kirim Perintah Revisi</button>`,
+    });
+    m.overlay.querySelector('[data-cancel]').addEventListener('click', () => { resolve(null); m.close(); });
+    m.overlay.querySelector('[data-ok]').addEventListener('click', () => {
+      resolve(m.overlay.querySelector('#f-revise-note').value.trim());
+      m.close();
+    });
+  });
+  if (note === null) return null;
+  if (!note || note.length < 5) {
+    toast('Catatan wajib diisi', 'Tulis instruksi perbaikan (minimal 5 karakter) agar pegawai AI paham revisinya.', 'warning');
+    return false;
+  }
+
+  try {
+    const res = await rpc('rpc_request_revision', { p_approval_id: approvalId, p_note: note });
+    const mode = res?.mode === 'pipeline' ? 'pesanan kembali ke tahap pemeriksaan mutu' : 'task kembali ke antrian eksekusi';
+    toast('Perintah revisi terkirim',
+      `${res?.approval_number ?? 'Usulan'} — ${res?.ai_code ? `dikerjakan ulang oleh ${res.ai_code}${res.ai_name ? ` ${res.ai_name}` : ''}` : 'pegawai AI terkait'}; ${mode}.`,
+      'success');
+    emit('approvals:changed');
+    return true;
+  } catch (err) {
+    toast('Gagal mengirim revisi', String(err.message ?? err), 'error');
+    return false;
+  }
 }
 
 // ---------------------------------------------------------------------------
