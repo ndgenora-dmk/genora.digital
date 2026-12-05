@@ -661,6 +661,12 @@ async function runAutopilotOnce(triggeredBy = 'manual') {
     // Kegagalan jaringan/secret AI yang belum diatur tidak boleh mengganggu UX:
     // dicatat diam-diam dan ditampilkan pada widget status.
     lastError = String(err?.message ?? err);
+    // Token sesi bisa kedaluwarsa saat tab dibiarkan terbuka -> detak berikutnya
+    // akan 401 terus. Segarkan sesi sekarang agar detak berikutnya memakai
+    // access token baru (mengatasi HTTP 401 di console).
+    if (/401|jwt|token|expired|kedaluwarsa/i.test(lastError)) {
+      try { await getSb().auth.refreshSession(); } catch (_e) { /* abaikan */ }
+    }
     emit('automation:tick', { ok: false, error: lastError, at: new Date().toISOString() });
     return null;
   } finally {
@@ -1955,7 +1961,7 @@ async function render(root, params = {}) {
     const [{ rows: depts }, { rows: ais }] = await Promise.all([
       dbList('departments', { order: ['code', true] }),
       dbList('ai_employees', {
-        select: '*, departments(name, code), positions(title)',
+        select: '*, departments!ai_employees_department_id_fkey(name, code), positions(title)',
         order: ['employee_code', true],
       }),
     ]);
@@ -2034,7 +2040,7 @@ async function renderProfile(root, aiId) {
   root.innerHTML = loadingBlock('Memuat profil karyawan AI…');
   let ai;
   try {
-    const { rows } = await dbList('ai_employees', { select: '*, departments(name, code), positions(title)', eq: { id: aiId } });
+    const { rows } = await dbList('ai_employees', { select: '*, departments!ai_employees_department_id_fkey(name, code), positions(title)', eq: { id: aiId } });
     ai = rows[0];
     if (!ai) throw new Error('Karyawan AI tidak ditemukan.');
   } catch (err) {
@@ -2476,7 +2482,7 @@ async function renderPending(body, canDecide) {
   let rows;
   try {
     rows = (await dbList('approvals', {
-      select: '*, ai_employees(employee_code, full_name, avatar_color), ai_tasks(id, task_number, title)',
+      select: '*, ai_employees(employee_code, full_name, avatar_color), ai_tasks!fk_approvals_task(id, task_number, title)',
       eq: { status: 'pending' },
       order: ['created_at', false],
       limit: 50,
@@ -2618,7 +2624,7 @@ async function decideApprovalFlow(approvalId, action, presetNote = null) {
   }
 
   try {
-    const { rows } = await dbList('approvals', { select: '*, ai_tasks(id, task_number)', eq: { id: approvalId } });
+    const { rows } = await dbList('approvals', { select: '*, ai_tasks!fk_approvals_task(id, task_number)', eq: { id: approvalId } });
     const appr = rows[0];
     if (!appr) throw new Error('Usulan tidak ditemukan.');
 

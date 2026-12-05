@@ -190,6 +190,7 @@ Buka `http://localhost:8080` (atau deploy ke Vercel — lihat docs/DEPLOYMENT.md
 | Task stuck di *Dalam Antrian* | Secret provider belum diset / Edge Function belum dideploy — cek **System Settings → Status Konfigurasi** |
 | "GEMINI_API_KEY belum diatur" | Set secret lalu deploy ulang functions yang memakainya |
 | Dashboard kosong/error RLS | Migration 002 belum dijalankan penuh — jalankan ulang dan cek pesan error SQL |
+| "Could not embed because more than one relationship was found" (PGRST201) | Pakai bundle **versi terbaru** — semua query embed ambigu kini memakai hint nama constraint (`ai_employees_department_id_fkey`, `fk_approvals_task`). Jika masih muncul, jalankan `supabase/FIX_ambiguous_embed.sql` di SQL Editor untuk memeriksa nama FK & memuat ulang cache skema |
 | Tombol aksi mati (abu-abu) | Role Anda read-only (viewer/dept_manager) — minta Owner menaikkan role |
 | Retry tidak jalan otomatis | Aktifkan pg_cron (migration 004) atau jalankan manual dari halaman Task |
 

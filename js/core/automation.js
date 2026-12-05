@@ -100,6 +100,12 @@ export async function runAutopilotOnce(triggeredBy = 'manual') {
     // Kegagalan jaringan/secret AI yang belum diatur tidak boleh mengganggu UX:
     // dicatat diam-diam dan ditampilkan pada widget status.
     lastError = String(err?.message ?? err);
+    // Token sesi bisa kedaluwarsa saat tab dibiarkan terbuka -> detak berikutnya
+    // akan 401 terus. Segarkan sesi sekarang agar detak berikutnya memakai
+    // access token baru (mengatasi HTTP 401 di console).
+    if (/401|jwt|token|expired|kedaluwarsa/i.test(lastError)) {
+      try { await getSb().auth.refreshSession(); } catch (_e) { /* abaikan */ }
+    }
     emit('automation:tick', { ok: false, error: lastError, at: new Date().toISOString() });
     return null;
   } finally {

@@ -44,7 +44,7 @@ async function renderPending(body, canDecide) {
   let rows;
   try {
     rows = (await dbList('approvals', {
-      select: '*, ai_employees(employee_code, full_name, avatar_color), ai_tasks(id, task_number, title)',
+      select: '*, ai_employees(employee_code, full_name, avatar_color), ai_tasks!fk_approvals_task(id, task_number, title)',
       eq: { status: 'pending' },
       order: ['created_at', false],
       limit: 50,
@@ -186,7 +186,7 @@ export async function decideApprovalFlow(approvalId, action, presetNote = null) 
   }
 
   try {
-    const { rows } = await dbList('approvals', { select: '*, ai_tasks(id, task_number)', eq: { id: approvalId } });
+    const { rows } = await dbList('approvals', { select: '*, ai_tasks!fk_approvals_task(id, task_number)', eq: { id: approvalId } });
     const appr = rows[0];
     if (!appr) throw new Error('Usulan tidak ditemukan.');
 

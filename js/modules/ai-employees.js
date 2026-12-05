@@ -19,7 +19,7 @@ export async function render(root, params = {}) {
     const [{ rows: depts }, { rows: ais }] = await Promise.all([
       dbList('departments', { order: ['code', true] }),
       dbList('ai_employees', {
-        select: '*, departments(name, code), positions(title)',
+        select: '*, departments!ai_employees_department_id_fkey(name, code), positions(title)',
         order: ['employee_code', true],
       }),
     ]);
@@ -98,7 +98,7 @@ export async function renderProfile(root, aiId) {
   root.innerHTML = loadingBlock('Memuat profil karyawan AI…');
   let ai;
   try {
-    const { rows } = await dbList('ai_employees', { select: '*, departments(name, code), positions(title)', eq: { id: aiId } });
+    const { rows } = await dbList('ai_employees', { select: '*, departments!ai_employees_department_id_fkey(name, code), positions(title)', eq: { id: aiId } });
     ai = rows[0];
     if (!ai) throw new Error('Karyawan AI tidak ditemukan.');
   } catch (err) {
