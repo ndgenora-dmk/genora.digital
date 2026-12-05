@@ -103,7 +103,9 @@ genora-digital/
 5. **Buka aplikasi** → daftar akun pertama → otomatis menjadi **Owner/CEO**.
    - Tanpa instalasi apa pun: **klik dua kali `index.html`** (semua JS sudah di-bundle ke `js/genora-bundle.js` — kompatibel `file://`).
    - Atau via server/hosting: `python3 -m http.server 8080` atau deploy ke Vercel.
-   - Perubahan kode di `js/` → jalankan ulang `python3 scripts/build_bundle.py`.
+   - Perubahan kode di `js/` → jalankan ulang `python3 scripts/build_bundle.py`
+     (bundler juga memperbarui `?v=` pada tag script di index.html secara
+     otomatis — anti-cache untuk browser & CDN).
 6. **(Disarankan) Aktifkan cron server-side 24/7** — jalankan 3 langkah di
    [docs/AUTOMATION.md bagian 5 Opsi A](docs/AUTOMATION.md): isi `autopilot_function_url`,
    simpan service key via `fn_setup_autopilot_secret()`, verifikasi

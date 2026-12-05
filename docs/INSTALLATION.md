@@ -156,6 +156,12 @@ Buka `http://localhost:8080` (atau deploy ke Vercel — lihat docs/DEPLOYMENT.md
 > Catatan: bila Anda mengubah kode di `js/`, jalankan ulang
 > `python3 scripts/build_bundle.py` untuk membangun ulang bundle. Versi modul ES
 > tetap bisa dipakai lewat static server — `js/` adalah sumber tunggal kode.
+>
+> Anti-cache otomatis: setiap build, bundler menghitung hash konten bundle dan
+> memperbarui tag `<script src="js/genora-bundle.js?v=XXXXXXXX">` di index.html.
+> Saat konten berubah, URL-nya ikut berubah sehingga browser dan CDN (GitHub
+> Pages / Vercel) selalu mengambil bundle terbaru — pengguna tidak perlu
+> membersihkan cache secara manual.
 
 ## Langkah 8 — Akun Pertama (Owner/CEO)
 
