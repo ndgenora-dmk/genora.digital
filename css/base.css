@@ -1,0 +1,72 @@
+/* ============================================================================
+   GENORA DIGITAL — Base (reset, tipografi, utilitas)
+============================================================================ */
+*, *::before, *::after { box-sizing: border-box; }
+* { margin: 0; padding: 0; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  font-family: var(--font-sans);
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: var(--text-900);
+  background: var(--surface);
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+img, svg { display: block; max-width: 100%; }
+/* Ukuran default ikon inline (SVG tanpa class); komponen spesifik menimpa di bawah */
+svg { width: 18px; height: 18px; flex: none; }
+.stat-ico svg { width: 22px; height: 22px; }
+.empty-ico svg, .table-empty .empty-ico svg { width: 44px; height: 44px; }
+.state-box .empty-ico svg { width: 46px; height: 46px; }
+.btn svg { width: 16px; height: 16px; }
+button, input, select, textarea { font: inherit; color: inherit; }
+a { color: var(--blue-600); text-decoration: none; }
+a:hover { text-decoration: underline; }
+code, pre { font-family: var(--font-mono); }
+h1, h2, h3, h4 { line-height: 1.25; letter-spacing: -0.01em; }
+:focus-visible { outline: 2px solid var(--blue-600); outline-offset: 2px; }
+.hidden { display: none !important; }
+.muted { color: var(--text-500); }
+.small { font-size: 12.5px; }
+.pad { padding: 16px; }
+.mt { margin-top: 16px; }
+.mb { margin-bottom: 16px; }
+.text-center { text-align: center; }
+code.inline { background: var(--surface-2); padding: 1px 6px; border-radius: 6px; font-size: 12.5px; }
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 8px; border: 2px solid transparent; background-clip: content-box; }
+::-webkit-scrollbar-track { background: transparent; }
+
+/* ---------- Animasi ---------- */
+@keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes slideInRight { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+@keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+.page-enter { animation: fadeIn .28s ease both; }
+.spinner {
+  width: 18px; height: 18px; border-radius: 50%;
+  border: 2.5px solid var(--blue-100); border-top-color: var(--blue-600);
+  animation: spin .7s linear infinite; display: inline-block;
+}
+.spinner-lg { width: 34px; height: 34px; border-width: 3.5px; }
+.skeleton {
+  background: linear-gradient(90deg, var(--surface-2) 25%, #F8FAFF 50%, var(--surface-2) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.3s linear infinite;
+  border-radius: var(--radius-sm);
+}
+
+/* ---------- Brand ---------- */
+.brand-logo { display: flex; align-items: center; gap: 10px; }
+.brand-mark {
+  width: 34px; height: 34px; border-radius: 10px; flex: none;
+  background: linear-gradient(135deg, var(--blue-600), var(--navy-700));
+  color: #fff; font-weight: 800; font-size: 18px;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: inset 0 -6px 12px rgba(249, 115, 22, .35);
+}
+.brand-name { font-weight: 800; letter-spacing: .12em; font-size: 14px; color: var(--text-inverse); }

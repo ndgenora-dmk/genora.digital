@@ -1,0 +1,37 @@
+-- ============================================================================
+-- GENORA DIGITAL — Migration 004 (OPSIONAL)
+-- Retry otomatis task queue via pg_cron + pg_net
+-- ----------------------------------------------------------------------------
+-- Tujuan: setiap menit, Supabase memanggil Edge Function `process-queue`
+-- untuk mengeksekusi task yang tertunda / gagal (retry dengan backoff).
+--
+-- CARA AKTIFKAN:
+--   1. Ganti <PROJECT_REF>  dengan project ref Supabase Anda (xyza...supabase.co)
+--   2. Ganti <ANON_KEY>     dengan anon public key Anda (Project Settings > API)
+--   3. Hapus tanda komentar blok di bawah, lalu jalankan di SQL Editor.
+-- ============================================================================
+
+-- create extension if not exists pg_cron;
+-- create extension if not exists pg_net;
+--
+-- select cron.schedule(
+--   'genora-process-queue',      -- nama job
+--   '* * * * *',                 -- setiap menit
+--   $$
+--   select net.http_post(
+--     url     := 'https://<PROJECT_REF>.supabase.co/functions/v1/process-queue',
+--     headers := jsonb_build_object(
+--       'Content-Type', 'application/json',
+--       'Authorization', 'Bearer <ANON_KEY>'
+--     ),
+--     body    := '{}'::jsonb
+--   );
+--   $$
+-- );
+--
+-- -- Verifikasi job berjalan (lihat riwayat eksekusi):
+-- select jobid, jobname, status, return_message, start_time
+-- from cron.job_run_details order by start_time desc limit 10;
+--
+-- -- Hapus job (bila diperlukan):
+-- select cron.unschedule('genora-process-queue');

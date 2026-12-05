@@ -1,0 +1,9 @@
+{
+  "name": "genora-digital",
+  "version": "1.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "for f in $(find js -name '*.js'); do node --check \"$f\" || exit 1; done"
+  }
+}

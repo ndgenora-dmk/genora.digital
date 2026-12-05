@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="description" content="GENORA DIGITAL — AI Company Management System. Kelola perusahaan berbasis Multi-Agent AI." />
+  <meta name="theme-color" content="#0A1E3F" />
+  <title>GENORA DIGITAL — AI Company Management System</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230A1E3F'/%3E%3Cpath d='M9 22V10h4.6c2.4 0 4 1.4 4 3.6 0 1.7-1 3-2.6 3.4L19.5 22h-2.6l-3.1-4.7H11.2V22H9zm2.2-6.4h2.2c1.2 0 2-.7 2-1.9s-.8-1.9-2-1.9h-2.2v3.8z' fill='%23FFFFFF'/%3E%3Ccircle cx='23' cy='11' r='2.4' fill='%23F97316'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/layout.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <!-- supabase-js UMD tanpa defer: WAJIB termuat sebelum genora-bundle.js -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" defer></script>
+</head>
+<body>
+  <!-- ====== LAYAR KONFIGURASI (tampil bila Supabase belum dikonfigurasi) ====== -->
+  <div id="setup-screen" class="auth-screen hidden">
+    <div class="auth-brand">
+      <div class="auth-brand-inner">
+        <div class="brand-logo"><span class="brand-mark">G</span><span class="brand-name">GENORA DIGITAL</span></div>
+        <h1>AI Company<br />Management System</h1>
+        <p>Kelola struktur organisasi, 15 karyawan AI, orchestrator, approval, dan evaluasi kinerja — semuanya dari satu dashboard.</p>
+        <ul class="brand-points">
+          <li>Multi-Agent AI dengan task queue &amp; retry di backend</li>
+          <li>Approval Center untuk tindakan berisiko</li>
+          <li>KPI dihitung dari data aktivitas aktual</li>
+        </ul>
+      </div>
+    </div>
+    <div class="auth-panel">
+      <div class="auth-card" id="setup-card">
+        <h2>Selesaikan Konfigurasi</h2>
+        <p class="muted">Aplikasi belum terhubung ke Supabase. Cara tercepat: isi form di bawah ini — kredensial disimpan aman di browser Anda (tidak perlu edit file apa pun).</p>
+        <form id="setup-form" autocomplete="off" novalidate>
+          <div class="field">
+            <label for="setup-url">Project URL</label>
+            <input type="url" id="setup-url" placeholder="https://xxxxx.supabase.co" required />
+          </div>
+          <div class="field">
+            <label for="setup-key">Anon Public Key</label>
+            <input type="text" id="setup-key" placeholder="eyJhbGciOi... (anon public key, bukan service_role)" required />
+          </div>
+          <div class="form-alert hidden" id="setup-error" role="alert"></div>
+          <button type="submit" class="btn btn-primary btn-block">Simpan &amp; Hubungkan</button>
+        </form>
+        <ol class="setup-steps">
+          <li>Buat proyek di <strong>supabase.com</strong> lalu jalankan seluruh migration pada folder <code>supabase/migrations</code> (urut 001 → 007) lewat <em>SQL Editor</em> — lihat <code>docs/SUPABASE_SETUP.md</code>.</li>
+          <li>Salin <strong>Project URL</strong> dan <strong>anon public key</strong> dari <em>Project Settings → API</em> ke form di atas.</li>
+          <li>Set secrets AI provider di backend: <code>supabase secrets set GEMINI_API_KEY=... OPENAI_API_KEY=...</code> (panduan: <code>docs/AI_PROVIDERS_SETUP.md</code>).</li>
+        </ol>
+        <p class="muted small">Alternatif: isi <code>js/config.user.js</code> lalu muat ulang. Catatan keamanan: hanya <em>anon key</em> yang berada di frontend — <em>service_role key</em> dan API key AI tidak pernah masuk ke browser.</p>
+        <p class="muted small"><a href="#" id="link-clear-config">Hapus konfigurasi tersimpan di browser ini</a></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== LAYAR AUTENTIKASI ====== -->
+  <div id="auth-screen" class="auth-screen hidden">
+    <div class="auth-brand">
+      <div class="auth-brand-inner">
+        <div class="brand-logo"><span class="brand-mark">G</span><span class="brand-name">GENORA DIGITAL</span></div>
+        <h1>Perusahaan Anda,<br />dijalankan AI.</h1>
+        <p>Semi-Autonomous AI Business: 15 karyawan AI, satu AI Orchestrator, CEO manusia tetap pengambil keputusan tertinggi.</p>
+        <ul class="brand-points">
+          <li>Executive Dashboard dengan data database aktual</li>
+          <li>AI Workspace &amp; Collaboration multi-agent</li>
+          <li>Approval Center untuk setiap tindakan berisiko</li>
+        </ul>
+        <div class="brand-foot">© 2026 GENORA DIGITAL v1.0</div>
+      </div>
+    </div>
+    <div class="auth-panel">
+      <div class="auth-card">
+        <div class="auth-tabs" id="auth-tabs">
+          <button type="button" class="auth-tab active" data-tab="login">Masuk</button>
+          <button type="button" class="auth-tab" data-tab="signup">Daftar</button>
+        </div>
+        <form id="auth-form" autocomplete="on" novalidate>
+          <div class="field hidden" id="field-name">
+            <label for="input-name">Nama Lengkap</label>
+            <input type="text" id="input-name" placeholder="Nama Anda" maxlength="100" autocomplete="name" />
+          </div>
+          <div class="field">
+            <label for="input-email">Email</label>
+            <input type="email" id="input-email" placeholder="nama@perusahaan.com" required autocomplete="email" />
+          </div>
+          <div class="field">
+            <label for="input-password">Kata Sandi</label>
+            <input type="password" id="input-password" placeholder="Minimal 6 karakter" required minlength="6" autocomplete="current-password" />
+          </div>
+          <div class="form-alert hidden" id="auth-error" role="alert"></div>
+          <button type="submit" class="btn btn-primary btn-block" id="auth-submit">Masuk sebagai Owner / CEO</button>
+          <p class="muted small" id="auth-hint">Pengguna pertama yang mendaftar otomatis menjadi <strong>Owner/CEO</strong>; pengguna berikutnya bergabung sebagai <strong>Viewer</strong>.</p>
+          <p class="muted small"><a href="#" id="link-reset">Lupa kata sandi?</a></p>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== SHELL APLIKASI ====== -->
+  <div id="app-shell" class="app-shell hidden">
+    <aside class="sidebar" id="sidebar" aria-label="Navigasi utama">
+      <div class="sidebar-head">
+        <div class="brand-logo"><span class="brand-mark">G</span><span class="brand-name">GENORA</span></div>
+        <button type="button" class="sidebar-close" id="sidebar-close" aria-label="Tutup menu">&times;</button>
+      </div>
+      <nav class="sidebar-nav" id="sidebar-nav">
+        <!-- diisi oleh router.js sesuai role -->
+      </nav>
+      <div class="sidebar-foot">
+        <div class="sidebar-user">
+          <div class="avatar" id="sidebar-avatar">?</div>
+          <div class="sidebar-user-meta">
+            <span class="sidebar-user-name" id="sidebar-user-name">—</span>
+            <span class="sidebar-user-role" id="sidebar-user-role">—</span>
+          </div>
+          <button type="button" class="icon-btn" id="btn-logout" title="Keluar" aria-label="Keluar"></button>
+        </div>
+      </div>
+    </aside>
+    <div class="sidebar-backdrop" id="sidebar-backdrop"></div>
+
+    <div class="main-area">
+      <header class="topbar">
+        <button type="button" class="icon-btn" id="btn-menu" aria-label="Buka menu"></button>
+        <div class="topbar-title">
+          <h1 id="page-title">Dashboard</h1>
+          <p id="page-subtitle" class="muted"></p>
+        </div>
+        <div class="topbar-actions">
+          <span class="chip chip-provider" id="chip-provider" title="Provider AI aktif (dikonfigurasi di backend)"></span>
+          <div class="notif-wrap" id="notif-wrap">
+            <button type="button" class="icon-btn" id="btn-notif" aria-label="Notifikasi">
+              <span class="notif-dot hidden" id="notif-dot"></span>
+            </button>
+            <div class="notif-panel hidden" id="notif-panel" role="dialog" aria-label="Notifikasi">
+              <div class="notif-head">
+                <strong>Notifikasi</strong>
+                <button type="button" class="link-btn" id="notif-mark-all">Tandai dibaca</button>
+              </div>
+              <div class="notif-list" id="notif-list"><p class="muted pad">Memuat…</p></div>
+            </div>
+          </div>
+          <div class="avatar avatar-sm" id="topbar-avatar">?</div>
+        </div>
+      </header>
+      <main class="page" id="page-content" tabindex="-1"></main>
+    </div>
+  </div>
+
+  <!-- Kontainer global -->
+  <div id="modal-root"></div>
+  <div id="drawer-root"></div>
+  <div id="toast-root" class="toast-root" aria-live="polite"></div>
+
+  <!-- config.user.js: kredensial opsional dari pengguna (bila form tidak dipakai) -->
+  <script src="js/config.user.js"></script>
+  <!-- genora-bundle.js: seluruh aplikasi dalam satu file (kompatibel file:// & http://) -->
+  <script src="js/genora-bundle.js"></script>
+</body>
+</html>

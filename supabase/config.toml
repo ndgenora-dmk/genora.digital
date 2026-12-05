@@ -1,0 +1,40 @@
+# Supabase local development configuration
+project_id = "genora-digital"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public", "storage", "graphql_public"]
+extra_search_path = ["public", "extensions"]
+
+[auth]
+enabled = true
+site_url = "http://localhost:3000"
+additional_redirect_urls = ["https://your-app.vercel.app"]
+jwt_expiry = 3600
+enable_signup = true
+
+[functions.ai-orchestrator]
+verify_jwt = true
+
+[functions.ai-execute]
+verify_jwt = true
+
+[functions.ai-chat]
+verify_jwt = true
+
+[functions.ai-collab-run]
+verify_jwt = true
+
+[functions.process-queue]
+verify_jwt = true
+
+[functions.autopilot]
+verify_jwt = true
+
+[functions.health]
+verify_jwt = false
+
+[storage]
+enabled = true
+file_size_limit = "2MiB"
