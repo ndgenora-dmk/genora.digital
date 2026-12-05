@@ -2,7 +2,7 @@
 import { dbList, dbInsert, edge } from '../core/api.js';
 import { store } from '../core/store.js';
 import { pageHeader, modal, toast, stateBox, loadingBlock } from '../lib/ui.js';
-import { escapeHtml, fmtDateTime, timeAgo, truncate, initials } from '../lib/utils.js';
+import { escapeHtml, fmtDateTime, timeAgo, truncate, initials, badge } from '../lib/utils.js';
 import { icon } from '../lib/icons.js';
 import { mdToHtml } from '../lib/markdown.js';
 

@@ -12,8 +12,8 @@
 const LS_URL = 'genora_sb_url';
 const LS_KEY = 'genora_sb_key';
 
-const FALLBACK_URL = 'https://oininwefsxcgqtnunqgz.supabase.co';
-const FALLBACK_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9pbmlud2Vmc3hjZ3F0bnVucWd6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0MTQyOTgsImV4cCI6MjExMTk5MDI5OH0.M3eSJo-2dn68LhxDqu_6tE2FlzxTQkIXILv8-ItK56Y';
+const FALLBACK_URL = 'https://YOUR-PROJECT-REF.supabase.co';
+const FALLBACK_KEY = 'YOUR-SUPABASE-ANON-KEY';
 
 function override(kind) {
   // 1) localStorage (diisi lewat form setup di aplikasi)

@@ -2661,7 +2661,7 @@ __define('js/modules/collaboration.js', function (module, exports, __require) {
 const { dbList, dbInsert, edge } = __require('js/core/api.js');
 const { store } = __require('js/core/store.js');
 const { pageHeader, modal, toast, stateBox, loadingBlock } = __require('js/lib/ui.js');
-const { escapeHtml, fmtDateTime, timeAgo, truncate, initials } = __require('js/lib/utils.js');
+const { escapeHtml, fmtDateTime, timeAgo, truncate, initials, badge } = __require('js/lib/utils.js');
 const { icon } = __require('js/lib/icons.js');
 const { mdToHtml } = __require('js/lib/markdown.js');
 
@@ -2888,7 +2888,7 @@ const { store, on } = __require('js/core/store.js');
 const { isExec } = __require('js/core/store.js');
 const { can } = __require('js/core/rbac.js');
 const { pageHeader, stateBox, loadingBlock, toast, progressBar } = __require('js/lib/ui.js');
-const { escapeHtml, fmtNumber, fmtTokens, fmtUsd, fmtDateTime, TASK_STATUS, TASK_PRIORITY, truncate } = __require('js/lib/utils.js');
+const { escapeHtml, fmtNumber, fmtTokens, fmtUsd, fmtDateTime, TASK_STATUS, TASK_PRIORITY, truncate, badge } = __require('js/lib/utils.js');
 const { icon } = __require('js/lib/icons.js');
 const { lineChart, doughnutChart, barChart, PALETTE } = __require('js/lib/charts.js');
 const { decideApprovalFlow } = __require('js/modules/approvals.js');
@@ -3468,7 +3468,7 @@ __define('js/modules/instructions.js', function (module, exports, __require) {
 const { dbList, dbInsert, dbUpdate, dbDelete } = __require('js/core/api.js');
 const { store } = __require('js/core/store.js');
 const { can } = __require('js/core/rbac.js');
-const { pageHeader, dataTable, modal, confirmDialog, toast } = __require('js/lib/ui.js');
+const { pageHeader, dataTable, modal, confirmDialog, toast, drawer } = __require('js/lib/ui.js');
 const { escapeHtml, fmtDateTime } = __require('js/lib/utils.js');
 const { icon } = __require('js/lib/icons.js');
 

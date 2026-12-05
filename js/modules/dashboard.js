@@ -5,7 +5,7 @@ import { store, on } from '../core/store.js';
 import { isExec } from '../core/store.js';
 import { can } from '../core/rbac.js';
 import { pageHeader, stateBox, loadingBlock, toast, progressBar } from '../lib/ui.js';
-import { escapeHtml, fmtNumber, fmtTokens, fmtUsd, fmtDateTime, TASK_STATUS, TASK_PRIORITY, truncate } from '../lib/utils.js';
+import { escapeHtml, fmtNumber, fmtTokens, fmtUsd, fmtDateTime, TASK_STATUS, TASK_PRIORITY, truncate, badge } from '../lib/utils.js';
 import { icon } from '../lib/icons.js';
 import { lineChart, doughnutChart, barChart, PALETTE } from '../lib/charts.js';
 import { decideApprovalFlow } from './approvals.js';

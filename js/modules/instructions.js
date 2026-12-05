@@ -2,7 +2,7 @@
 import { dbList, dbInsert, dbUpdate, dbDelete } from '../core/api.js';
 import { store } from '../core/store.js';
 import { can } from '../core/rbac.js';
-import { pageHeader, dataTable, modal, confirmDialog, toast } from '../lib/ui.js';
+import { pageHeader, dataTable, modal, confirmDialog, toast, drawer } from '../lib/ui.js';
 import { escapeHtml, fmtDateTime } from '../lib/utils.js';
 import { icon } from '../lib/icons.js';
 
